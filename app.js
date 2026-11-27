@@ -7,19 +7,20 @@ try{sonido=localStorage.getItem('sonido')!=='no'}catch{}
 let audio;function pitido(f=520,d=.07){if(!sonido)return;try{audio=audio||new AudioContext();const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=f;g.gain.setValueAtTime(.07,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+d)}catch{}}
 const icono=id=>id==='domino'?ficha([6,3],'ficha mesa').outerHTML:JUEGOS[id].ico;
 /* ---------- Pantallas ---------- */
-function salir(){clearTimeout(reloj);RED.cerrar();ses=null}
+function salir(){cerrarReglas();clearTimeout(reloj);RED.cerrar();ses=null}
 function inicio(){salir();app.innerHTML='';app.append(el('header','','<h1>🎮 Juegos en Raya</h1><p>11 juegos para jugar solo o con amigos</p>'));
  const m=el('div','menu');for(const[id,g]of Object.entries(JUEGOS)){const b=btn(`<span class="ico">${icono(id)}</span><b>${g.n}</b><small>${g.d}</small>`,()=>opciones(id),'tarjeta');b.style.setProperty('--c',g.col);b.dataset.j=id;m.append(b)}
  const u=btn('🔗 Unirme a la sala de un amigo',()=>unirse(),'btn pri');u.style.marginBottom='12px';
  const s=btn('',()=>{sonido=!sonido;try{localStorage.setItem('sonido',sonido?'si':'no')}catch{}s.textContent='Sonido: '+(sonido?'sí 🔊':'no 🔇')});s.textContent='Sonido: '+(sonido?'sí 🔊':'no 🔇');s.style.marginTop='14px';
- app.append(u,m,s)}
+ app.append(u,btn('📖 Reglas de los juegos',listaReglas),m,s);u.nextSibling.style.marginBottom='12px'}
 function pantalla(titulo,...x){app.innerHTML='';const p=el('div','panel');p.append(el('h2','',titulo),...x);app.append(p)}
 function opciones(id){salir();const g=JUEGOS[id];
- if(g.solo)return pantalla(g.n,el('p','nota','Juego para una persona.'),btn('▶ Jugar',()=>empezar(id,'solo'),'btn pri'),btn('⬅ Volver',inicio));
+ const reglas=btn('📖 ¿Cómo se juega?',()=>verReglas(id));
+ if(g.solo)return pantalla(g.n,el('p','nota','Juego para una persona.'),reglas,btn('▶ Jugar',()=>empezar(id,'solo'),'btn pri'),btn('⬅ Volver',inicio));
  // En Ludo primero se elige cuántos juegan
  const cuantos=(titulo,fn,texto)=>()=>id==='ludo'?pantalla(titulo,el('p','nota',texto),...[2,3,4].map(n=>btn(n+' jugadores',()=>fn(n),'btn pri')),btn('⬅ Volver',()=>opciones(id))):fn(2);
  const cpu=modo=>cuantos('¿Cuántos en la mesa?',n=>empezar(id,modo,0,n),'Tú contra el celular.');
- pantalla(g.n,btn('🤖 Contra el celular: fácil',cpu('facil')),btn('🧠 Contra el celular: difícil',cpu('dificil')),
+ pantalla(g.n,reglas,btn('🤖 Contra el celular: fácil',cpu('facil')),btn('🧠 Contra el celular: difícil',cpu('dificil')),
  btn(id==='ludo'?'👥 De 2 a 4 en este celular':'👥 Dos en este celular',cuantos('¿Cuántos van a jugar?',n=>empezar(id,'local',0,n),'Se turnan en el mismo celular.')),
  btn('🌐 En línea: crear sala',cuantos('¿Cuántos van a jugar?',n=>crear(id,n),'Cada uno en su celular.'),'btn pri'),btn('⬅ Volver',inicio))}
 function mensaje(titulo,texto){salir();pantalla(titulo,el('p','nota',texto),btn('Volver al menú',inicio,'btn pri'))}
@@ -67,6 +68,7 @@ function pintar(){const S=ses.S,g=JUEGOS[ses.id];app.innerHTML='';app.append(el(
  else{const z=el('div');app.append(z);(PINTORES[ses.id]||pintarRaya)(z,S,g)}
  const otra=btn(S.fin===null&&ses.modo==='online'?'En juego':'🔄 Nueva partida',()=>{if(invitado())RED.enviar({k:'otra',ronda:ses.ronda});else nueva()},S.fin!==null?'btn pri':'btn');
  if(ses.modo==='online'&&S.fin===null)otra.disabled=true;
+ app.append(fila(btn('📖 Reglas de este juego',()=>verReglas(ses.id))));
  app.append(fila(btn('🏠 Menú',()=>{if(ses.S.fin!==null||confirm('¿Salir de la partida?'))inicio()}),otra))}
 const X='<svg viewBox="0 0 10 10"><path d="M2 2l6 6M8 2L2 8" stroke="#ff6b81" stroke-width="1.8" stroke-linecap="round"/></svg>';
 const O='<svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="3.2" fill="none" stroke="#4ee6c1" stroke-width="1.7"/></svg>';
