@@ -14,16 +14,19 @@ function inicio(){salir();app.innerHTML='';app.append(el('header','','<h1>🎮 J
  const s=btn('',()=>{sonido=!sonido;try{localStorage.setItem('sonido',sonido?'si':'no')}catch{}s.textContent='Sonido: '+(sonido?'sí 🔊':'no 🔇')});s.textContent='Sonido: '+(sonido?'sí 🔊':'no 🔇');s.style.marginTop='14px';
  app.append(u,btn('📖 Reglas de los juegos',listaReglas),m,s);u.nextSibling.style.marginBottom='12px'}
 function pantalla(titulo,...x){app.innerHTML='';const p=el('div','panel');p.append(el('h2','',titulo),...x);app.append(p)}
-function opciones(id){salir();const g=JUEGOS[id];
- const reglas=btn('📖 ¿Cómo se juega?',()=>verReglas(id));
- if(id==='sudoku')return pantalla(g.n,el('p','nota','Juego para una persona. Elige un nivel.'),reglas,...[1,2,3].map(n=>btn(NIVELES[n][0],()=>empezar(id,'solo',0,n),'btn pri')),btn('⬅ Volver',inicio));
- if(g.solo)return pantalla(g.n,el('p','nota','Juego para una persona.'),reglas,btn('▶ Jugar',()=>empezar(id,'solo'),'btn pri'),btn('⬅ Volver',inicio));
+const TXT_SOL=['Fácil: sacas de a 1','Medio: sacas de a 3','Difícil: de a 3 y solo 3 vueltas'];
+function opciones(id){salir();const g=JUEGOS[id],d=leerGuardada(id);
+ const reglas=btn('📖 ¿Cómo se juega?',()=>verReglas(id)),volver=btn('⬅ Volver',inicio),extra=[];
+ if(d){extra.push(btn('⏯ Continuar partida guardada',()=>continuar(d),'btn pri'),el('p','nota','Si empiezas otra partida de este juego, reemplazará a la guardada.'))}
+ // Antes de reemplazar una partida guardada se pide confirmación
+ const nuevaP=fn=>()=>{if(!leerGuardada(id)||confirm('¿Empezar otra? Se borrará la partida guardada.'))fn()};
+ if(g.solo)return pantalla(g.n,...extra,el('p','nota','Juego para una persona. Elige un nivel.'),reglas,...[1,2,3].map(n=>btn(id==='sudoku'?NIVELES[n][0]:TXT_SOL[n-1],nuevaP(()=>empezar(id,'solo',0,n)))),volver);
  // En Ludo primero se elige cuántos juegan
  const cuantos=(titulo,fn,texto)=>()=>id==='ludo'?pantalla(titulo,el('p','nota',texto),...[2,3,4].map(n=>btn(n+' jugadores',()=>fn(n),'btn pri')),btn('⬅ Volver',()=>opciones(id))):fn(2);
- const cpu=modo=>cuantos('¿Cuántos en la mesa?',n=>empezar(id,modo,0,n),'Tú contra el celular.');
- pantalla(g.n,reglas,btn('🤖 Contra el celular: fácil',cpu('facil')),btn('🧠 Contra el celular: difícil',cpu('dificil')),
- btn(id==='ludo'?'👥 De 2 a 4 en este celular':'👥 Dos en este celular',cuantos('¿Cuántos van a jugar?',n=>empezar(id,'local',0,n),'Se turnan en el mismo celular.')),
- btn('🌐 En línea: crear sala',cuantos('¿Cuántos van a jugar?',n=>crear(id,n),'Cada uno en su celular.'),'btn pri'),btn('⬅ Volver',inicio))}
+ const cpu=modo=>cuantos('¿Cuántos en la mesa?',n=>nuevaP(()=>empezar(id,modo,0,n))(),'Tú contra el celular.');
+ pantalla(g.n,...extra,reglas,el('p','nota','Contra el celular'),btn('🟢 Fácil',cpu('facil')),btn('🟡 Medio',cpu('medio')),btn('🔴 Difícil',cpu('dificil')),
+ el('p','nota','Con amigos'),btn(id==='ludo'?'👥 De 2 a 4 en este celular':'👥 Dos en este celular',cuantos('¿Cuántos van a jugar?',n=>nuevaP(()=>empezar(id,'local',0,n))(),'Se turnan en el mismo celular.')),
+ btn('🌐 En línea: crear sala',cuantos('¿Cuántos van a jugar?',n=>crear(id,n),'Cada uno en su celular.'),'btn pri'),volver)}
 function mensaje(titulo,texto){salir();pantalla(titulo,el('p','nota',texto),btn('Volver al menú',inicio,'btn pri'))}
 function crear(id,n=2){salir();pantalla('Creando sala…',btn('Cancelar',inicio));let codigo='';
  const espera=hay=>{const comp=btn('📤 Enviar invitación',async()=>{const url=location.href.split(/[?#]/)[0]+'?sala='+codigo,text=`Juega ${JUEGOS[id].n} conmigo. Código: ${codigo}`;
@@ -42,16 +45,16 @@ function unirse(codigo=''){salir();const i=el('input');i.maxLength=5;i.placehold
  i.onkeydown=e=>{if(e.key==='Enter')ir()};pantalla('Unirme a una sala',i,btn('Entrar',ir,'btn pri'),btn('⬅ Volver',inicio))}
 /* ---------- Partida ---------- */
 const invitado=()=>!!ses.invitado;
-const contraCPU=()=>ses.modo==='facil'||ses.modo==='dificil';
+const contraCPU=()=>ses.modo in NIVEL;
 function empezar(id,modo,yo=0,n=2){clearTimeout(reloj);ses={id,modo,yo,n,marcas:[0,0,0,0,0],ronda:0};nueva()}
-function nueva(){clearTimeout(reloj);ses.ronda++;ses.S=JUEGOS[ses.id].nuevo(ses.n);ses.sel=null;ses.corona=null;ses.celda=null;ses.apuntes=false;ses.historia=[];ses.visto=null;despues()}
-function aplicar(q,a){const antes=ses.modo==='solo'?JSON.stringify(ses.S):null;if(!JUEGOS[ses.id].jugar(ses.S,q,a))return;if(antes)ses.historia.push(antes);ses.sel=null;ses.corona=null;pitido(a==='tirar'?330:520);
+function nueva(){clearTimeout(reloj);ses.ronda++;ses.S=JUEGOS[ses.id].nuevo(ses.n);ses.sel=null;ses.corona=null;ses.celda=null;ses.apuntes=false;ses.historia=[];ses.pista=null;ses.pistas=0;ses.visto=null;despues()}
+function aplicar(q,a){const recordar=ses.modo==='solo'||(CON_DESHACER.includes(ses.id)&&(ses.modo==='local'||(contraCPU()&&q===0)));const antes=recordar?JSON.stringify(ses.S):null;if(!JUEGOS[ses.id].jugar(ses.S,q,a))return;if(antes)ses.historia.push(antes);ses.sel=null;ses.corona=null;ses.pista=null;pitido(a==='tirar'?330:520);
  if(ses.S.fin!==null){ses.marcas[ses.S.fin<0?4:ses.S.fin]++;pitido(ses.S.fin<0?300:880,.25)}despues()}
-function despues(){clearTimeout(reloj);const S=ses.S;if(contraCPU())ses.yo=0;else if(ses.modo==='local')ses.yo=S.t;
+function despues(){clearTimeout(reloj);const S=ses.S;if(contraCPU())ses.yo=0;else if(ses.modo==='local')ses.yo=S.t;guardar();
  if(ses.modo==='online')RED.repartir(q=>({k:'estado',yo:q,id:ses.id,s:vista(ses.id,S,q),marcas:ses.marcas,ronda:ses.ronda}));
  pintar();if(S.fin!==null)return;const q=S.t;
  if(S.auto)reloj=setTimeout(()=>aplicar(q,'auto'),S.auto.ms);
- else if(contraCPU()&&S.t!==0)reloj=setTimeout(()=>aplicar(q,JUEGOS[ses.id].bot(ses.S,ses.modo==='dificil')),ses.id==='ludo'?650:800)}
+ else if(contraCPU()&&S.t!==0)reloj=setTimeout(()=>aplicar(q,JUEGOS[ses.id].bot(ses.S,NIVEL[ses.modo])),ses.id==='ludo'?650:800)}
 // Solo se puede tocar cuando es el turno de quien mira
 const puedo=()=>ses.S.fin===null&&!ses.S.auto&&ses.S.t===ses.yo;
 function jugar(a){if(!puedo())return;if(invitado())RED.enviar({k:'accion',a,ronda:ses.ronda});else aplicar(ses.yo,a)}
@@ -67,10 +70,13 @@ function pintar(){const S=ses.S,g=JUEGOS[ses.id];app.innerHTML='';app.append(el(
  // En el mismo celular, se tapan las cartas o fichas al cambiar de jugador
  if(ses.modo==='local'&&g.oculto&&S.fin===null&&ses.visto!==S.t){const p=el('div','panel tapa',`<h2>Pasa el celular al Jugador ${S.t+1}</h2>`);p.append(btn('Estoy listo, ver mi juego',()=>{ses.visto=ses.S.t;pintar()},'btn pri'));app.append(p)}
  else{const z=el('div');app.append(z);(PINTORES[ses.id]||pintarRaya)(z,S,g)}
- const otra=btn(S.fin===null&&ses.modo==='online'?'En juego':'🔄 Nueva partida',()=>{if(invitado())RED.enviar({k:'otra',ronda:ses.ronda});else nueva()},S.fin!==null?'btn pri':'btn');
+ const otra=btn(S.fin===null&&ses.modo==='online'?'En juego':'🔄 Nueva partida',()=>{if(invitado())RED.enviar({k:'otra',ronda:ses.ronda});else if(ses.S.fin!==null||confirm('¿Empezar de nuevo? Se perderá esta partida.'))nueva()},S.fin!==null?'btn pri':'btn');
  if(ses.modo==='online'&&S.fin===null)otra.disabled=true;
+ if(ses.pista){const c=el('p','consejo');c.textContent='💡 '+ses.pista.texto;app.append(c);marcarPista()}
+ const ayudas=barraAyudas();if(ayudas.length)app.append(fila(...ayudas));
+ if(contraCPU())app.append(el('p','nota','Nivel '+({facil:'fácil',medio:'medio',dificil:'difícil'})[ses.modo]));
  app.append(fila(btn('📖 Reglas de este juego',()=>verReglas(ses.id))));
- app.append(fila(btn('🏠 Menú',()=>{if(ses.S.fin!==null||confirm('¿Salir de la partida?'))inicio()}),otra))}
+ app.append(fila(btn('🏠 Menú',()=>{if(ses.S.fin!==null||confirm(ses.modo==='online'?'¿Salir de la partida?':'¿Salir? La partida queda guardada.'))inicio()}),otra))}
 const X='<svg viewBox="0 0 10 10"><path d="M2 2l6 6M8 2L2 8" stroke="#ff6b81" stroke-width="1.8" stroke-linecap="round"/></svg>';
 const O='<svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="3.2" fill="none" stroke="#4ee6c1" stroke-width="1.7"/></svg>';
 function pintarRaya(z,S,g){const t=el('div','tablero'+(g.cae?' azul':g.k===5?' madera':''));t.style.gridTemplateColumns=`repeat(${g.w},1fr)`;if(g.k===5){t.style.padding='6px'}if(g.cae)t.style.gap='6px';

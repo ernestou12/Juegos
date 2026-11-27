@@ -7,7 +7,7 @@ function pintarSudoku(z,S){const sel=ses.celda,valor=sel===null?0:S.b[sel];
  const nums=el('div','nums');for(let v=1;v<=9;v++){const b=btn(String(v),()=>jugar({k:ses.apuntes?'nota':'poner',i:ses.celda,v}),'btn');b.dataset.v=v;b.disabled=!libre||(ses.apuntes&&!!S.b[sel]);nums.append(b)}z.append(nums);
  const ap=btn('✏️ Apuntes: '+(ses.apuntes?'sí':'no'),()=>{ses.apuntes=!ses.apuntes;pintar()},'btn'+(ses.apuntes?' pri':''));
  const borrar=btn('⌫ Borrar',()=>jugar({k:'poner',i:ses.celda,v:0}));borrar.disabled=!libre||(!S.b[sel]&&!S.notas[sel].length);
- const des=btn('↩ Deshacer',()=>{if(ses.historia.length){ses.S=JSON.parse(ses.historia.pop());pintar()}});des.disabled=!ses.historia.length||S.fin!==null;
- z.append(fila(ap,borrar,des),el('p','nota',`Nivel ${NIVELES[S.nivel][0].toLowerCase()}. Los números en rojo se repiten.`))}
+ const des=btn('↩ Deshacer',()=>{if(ses.historia.length){ses.S=JSON.parse(ses.historia.pop());ses.pista=null;guardar();pintar()}});des.disabled=!ses.historia.length||S.fin!==null;
+ z.append(fila(ap,borrar,des),el('p','nota',`Nivel ${NIVELES[S.nivel][0].toLowerCase()}. Los números en rojo se repiten. Pistas usadas: ${ses.pistas}.`))}
 PINTORES.sudoku=pintarSudoku;
 AYUDA.sudoku={meta:'Completar el tablero de 9 × 9 con números del 1 al 9.',pasos:['En cada fila, cada número aparece una sola vez.','En cada columna, cada número aparece una sola vez.','En cada cuadro de 3 × 3, cada número aparece una sola vez.','Toca una casilla vacía y luego un número. Los números que vienen al inicio no se pueden cambiar.','Con «Apuntes» puedes anotar posibles números en pequeño.','Un número en rojo está repetido. Que no esté en rojo no significa que sea el correcto.','Usa «Borrar» o «Deshacer» para corregir. Ganas al completar todo correctamente.']};
