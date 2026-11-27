@@ -8,7 +8,7 @@ let audio;function pitido(f=520,d=.07){if(!sonido)return;try{audio=audio||new Au
 const icono=id=>id==='domino'?ficha([6,3],'ficha mesa').outerHTML:JUEGOS[id].ico;
 /* ---------- Pantallas ---------- */
 function salir(){cerrarReglas();clearTimeout(reloj);RED.cerrar();ses=null}
-function inicio(){salir();app.innerHTML='';app.append(el('header','','<h1>🎮 Juegos en Raya</h1><p>11 juegos para jugar solo o con amigos</p>'));
+function inicio(){salir();app.innerHTML='';app.append(el('header','','<h1>🎮 Juegos en Raya</h1><p>12 juegos para jugar solo o con amigos</p>'));
  const m=el('div','menu');for(const[id,g]of Object.entries(JUEGOS)){const b=btn(`<span class="ico">${icono(id)}</span><b>${g.n}</b><small>${g.d}</small>`,()=>opciones(id),'tarjeta');b.style.setProperty('--c',g.col);b.dataset.j=id;m.append(b)}
  const u=btn('🔗 Unirme a la sala de un amigo',()=>unirse(),'btn pri');u.style.marginBottom='12px';
  const s=btn('',()=>{sonido=!sonido;try{localStorage.setItem('sonido',sonido?'si':'no')}catch{}s.textContent='Sonido: '+(sonido?'sí 🔊':'no 🔇')});s.textContent='Sonido: '+(sonido?'sí 🔊':'no 🔇');s.style.marginTop='14px';
@@ -16,6 +16,7 @@ function inicio(){salir();app.innerHTML='';app.append(el('header','','<h1>🎮 J
 function pantalla(titulo,...x){app.innerHTML='';const p=el('div','panel');p.append(el('h2','',titulo),...x);app.append(p)}
 function opciones(id){salir();const g=JUEGOS[id];
  const reglas=btn('📖 ¿Cómo se juega?',()=>verReglas(id));
+ if(id==='sudoku')return pantalla(g.n,el('p','nota','Juego para una persona. Elige un nivel.'),reglas,...[1,2,3].map(n=>btn(NIVELES[n][0],()=>empezar(id,'solo',0,n),'btn pri')),btn('⬅ Volver',inicio));
  if(g.solo)return pantalla(g.n,el('p','nota','Juego para una persona.'),reglas,btn('▶ Jugar',()=>empezar(id,'solo'),'btn pri'),btn('⬅ Volver',inicio));
  // En Ludo primero se elige cuántos juegan
  const cuantos=(titulo,fn,texto)=>()=>id==='ludo'?pantalla(titulo,el('p','nota',texto),...[2,3,4].map(n=>btn(n+' jugadores',()=>fn(n),'btn pri')),btn('⬅ Volver',()=>opciones(id))):fn(2);
@@ -43,7 +44,7 @@ function unirse(codigo=''){salir();const i=el('input');i.maxLength=5;i.placehold
 const invitado=()=>!!ses.invitado;
 const contraCPU=()=>ses.modo==='facil'||ses.modo==='dificil';
 function empezar(id,modo,yo=0,n=2){clearTimeout(reloj);ses={id,modo,yo,n,marcas:[0,0,0,0,0],ronda:0};nueva()}
-function nueva(){clearTimeout(reloj);ses.ronda++;ses.S=JUEGOS[ses.id].nuevo(ses.n);ses.sel=null;ses.corona=null;ses.historia=[];ses.visto=null;despues()}
+function nueva(){clearTimeout(reloj);ses.ronda++;ses.S=JUEGOS[ses.id].nuevo(ses.n);ses.sel=null;ses.corona=null;ses.celda=null;ses.apuntes=false;ses.historia=[];ses.visto=null;despues()}
 function aplicar(q,a){const antes=ses.modo==='solo'?JSON.stringify(ses.S):null;if(!JUEGOS[ses.id].jugar(ses.S,q,a))return;if(antes)ses.historia.push(antes);ses.sel=null;ses.corona=null;pitido(a==='tirar'?330:520);
  if(ses.S.fin!==null){ses.marcas[ses.S.fin<0?4:ses.S.fin]++;pitido(ses.S.fin<0?300:880,.25)}despues()}
 function despues(){clearTimeout(reloj);const S=ses.S;if(contraCPU())ses.yo=0;else if(ses.modo==='local')ses.yo=S.t;
@@ -60,7 +61,7 @@ function nombre(q){const col=ses.id==='ludo'?` (${COLORES[ses.S.col[q]]})`:'';
  if(ses.modo==='online')return'Tu amigo'+col;return ses.S.f&&ses.S.f.length>2?COLORES[ses.S.col[q]]:'Celular'+col}
 function pintar(){const S=ses.S,g=JUEGOS[ses.id];app.innerHTML='';app.append(el('h2','',g.n));
  const n=ses.modo==='solo'?0:ses.id==='ludo'?S.f.length:2,mk=el('div','marcas');for(let q=0;q<n;q++)mk.append(el('div',S.fin===null&&S.t===q?'act':'',`${nombre(q)}<b>${ses.marcas[q]}</b>`));app.append(mk);
- let t;if(ses.modo==='solo')t=S.fin!==null?'🏆 ¡Completaste el solitario!':'Ordena las 4 bases desde el As hasta el Rey';else if(S.fin!==null)t=S.fin<0?'🤝 Empate':ses.modo!=='local'&&S.fin===ses.yo?'🏆 ¡Ganaste!':'🏆 Gana '+nombre(S.fin);
+ let t;if(ses.modo==='solo')t=ses.id==='sudoku'?(S.fin!==null?'🏆 ¡Completaste el Sudoku!':'Completa las casillas del 1 al 9'):S.fin!==null?'🏆 ¡Completaste el solitario!':'Ordena las 4 bases desde el As hasta el Rey';else if(S.fin!==null)t=S.fin<0?'🤝 Empate':ses.modo!=='local'&&S.fin===ses.yo?'🏆 ¡Ganaste!':'🏆 Gana '+nombre(S.fin);
  else t=(S.msg?`${nombre(S.msg.q)}: ${S.msg.txt}. `:'')+(ses.modo!=='local'&&S.t===ses.yo?'Tu turno':'Turno: '+nombre(S.t));
  const e=el('div','estado');e.textContent=t;e.setAttribute('aria-live','polite');app.append(e);
  // En el mismo celular, se tapan las cartas o fichas al cambiar de jugador
