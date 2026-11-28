@@ -48,7 +48,7 @@ const invitado=()=>!!ses.invitado;
 const contraCPU=()=>ses.modo in NIVEL;
 function empezar(id,modo,yo=0,n=2){clearTimeout(reloj);ses={id,modo,yo,n,marcas:[0,0,0,0,0],ronda:0};nueva()}
 function nueva(){clearTimeout(reloj);ses.ronda++;ses.S=JUEGOS[ses.id].nuevo(ses.n);ses.sel=null;ses.corona=null;ses.celda=null;ses.apuntes=false;ses.historia=[];ses.pista=null;ses.pistas=0;ses.visto=null;despues()}
-function aplicar(q,a){const recordar=ses.modo==='solo'||(CON_DESHACER.includes(ses.id)&&(ses.modo==='local'||(contraCPU()&&q===0)));const antes=recordar?JSON.stringify(ses.S):null;if(!JUEGOS[ses.id].jugar(ses.S,q,a))return;if(antes)ses.historia.push(antes);ses.sel=null;ses.corona=null;ses.pista=null;pitido(a==='tirar'?330:520);
+function aplicar(q,a){const recordar=(ses.modo==='solo'&&a!=='auto')||(CON_DESHACER.includes(ses.id)&&(ses.modo==='local'||(contraCPU()&&q===0)));const antes=recordar?JSON.stringify(ses.S):null;if(!JUEGOS[ses.id].jugar(ses.S,q,a))return;if(antes)ses.historia.push(antes);ses.sel=null;ses.corona=null;ses.pista=null;pitido(a==='tirar'?330:520);
  if(ses.S.fin!==null){ses.marcas[ses.S.fin<0?4:ses.S.fin]++;pitido(ses.S.fin<0?300:880,.25)}despues()}
 function despues(){clearTimeout(reloj);const S=ses.S;if(contraCPU())ses.yo=0;else if(ses.modo==='local')ses.yo=S.t;guardar();
  if(ses.modo==='online')RED.repartir(q=>({k:'estado',yo:q,id:ses.id,s:vista(ses.id,S,q),marcas:ses.marcas,ronda:ses.ronda}));

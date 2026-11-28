@@ -73,10 +73,24 @@ poner('damas',(s,n)=>{const m=legalesD(s);if(n===2){if(Math.random()<.1)return a
  solitario.nuevo=function(n){const s=nuevo.call(this);s.nivel=[1,2,3].includes(n)?n:1;s.vueltas=1;return s};
  solitario.jugar=function(s,q,a){if(!a||a.k!=='robar'||(s.nivel||1)===1)return jugar.call(this,s,q,a);
   if(s.mazo.length){for(let k=0;k<3&&s.mazo.length;k++){const c=s.mazo.pop();c.u=true;s.w.push(c)}}else{if(!s.w.length||(s.nivel===3&&s.vueltas>=3))return false;s.mazo=s.w.reverse();s.mazo.forEach(c=>c.u=false);s.w=[];s.vueltas++}s.jugadas++;return true}}
+// «Armar todo»: cuando no quedan cartas tapadas en las columnas, suben solas una por una
+// En Difícil (vueltas limitadas) además deben haberse sacado y usado las cartas del mazo
+const puedeArmar=s=>s.fin===null&&!s.auto&&s.col.every(c=>c.every(x=>x.u))&&(s.nivel!==3||(!s.mazo.length&&!s.w.length));
+function subirUna(s){
+ // primero la carta más baja que ya pueda subir, esté en una columna o en el mazo
+ let op=null;const ver=(lista,i)=>{const c=lista[i];for(let f=0;f<4;f++)if(cabe(s,[c],{z:'f',i:f})&&(!op||c.v<op.c.v))op={lista,i,c,f}};
+ s.col.forEach(c=>{if(c.length)ver(c,c.length-1)});for(const l of[s.w,s.mazo])l.forEach((_,i)=>ver(l,i));
+ if(!op)return false;op.lista.splice(op.i,1);op.c.u=true;s.f[op.f].push(op.c);if(s.f.every(f=>f.length===13))s.fin=0;return true}
+{const jugar=solitario.jugar;
+ solitario.jugar=function(s,q,a){
+  if(a==='auto'){if(!s.auto)return false;if(!subirUna(s)){s.auto=null;return true}if(s.fin!==null)s.auto=null;return true}
+  if(s.auto)return false;
+  if(a&&a.k==='armar'){if(!puedeArmar(s))return false;s.auto={ms:110};return true}
+  return jugar.call(this,s,q,a)}}
 // Pista del solitario: primero subir a bases, luego destapar cartas, luego usar el mazo
 function pistaSolitario(s){const origenes=[{z:'w'},...s.col.map((c,i)=>({z:'t',i,j:c.length-1}))];
  for(const de of origenes){const c=tomaS(s,de);if(c)for(let i=0;i<4;i++)if(cabe(s,c,{z:'f',i}))return{k:'mover',de,a:{z:'f',i}}}
  for(let i=0;i<7;i++){const j=s.col[i].findIndex(c=>c.u);if(j<0)continue;const c=s.col[i].slice(j);for(let d=0;d<7;d++)if(d!==i&&cabe(s,c,{z:'t',i:d})&&(j>0||c[0].v!==13))return{k:'mover',de:{z:'t',i,j},a:{z:'t',i:d}}}
  const w=tomaS(s,{z:'w'});if(w)for(let d=0;d<7;d++)if(cabe(s,w,{z:'t',i:d}))return{k:'mover',de:{z:'w'},a:{z:'t',i:d}};
  if(s.mazo.length||(s.w.length&&!(s.nivel===3&&s.vueltas>=3)))return{k:'robar'};return null}
-if(typeof module!=='undefined')Object.assign(module.exports,{PENSAR,pistaSolitario});
+if(typeof module!=='undefined')Object.assign(module.exports,{PENSAR,pistaSolitario,puedeArmar});

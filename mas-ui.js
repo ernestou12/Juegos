@@ -28,6 +28,8 @@ function pintarSolitario(z,S){const sel=ses.sel;
   if(!col.length){const b=naipe(null,null,{z:'t',i},'K');b.dataset.d='t'+i;d.append(b)}
   col.forEach((c,j)=>{const b=naipe(c,c.u?{z:'t',i,j}:null,{z:'t',i});if(j===col.length-1)b.dataset.d='t'+i;d.append(b)});abajo.append(d)});
  z.append(arriba,abajo);
- const des=btn('↩ Deshacer',()=>{if(ses.historia.length){ses.S=JSON.parse(ses.historia.pop());ses.sel=null;ses.pista=null;guardar();pintar()}});des.disabled=!ses.historia.length||S.fin!==null;z.append(fila(des));
+ if(puedeArmar(S)){const b=btn('✨ Armar todo',()=>jugar({k:'armar'}),'btn pri');b.dataset.ay='armar';z.append(fila(b))}
+ if(S.auto)z.append(el('p','consejo','✨ Armando las cartas…'))
+ const des=btn('↩ Deshacer',()=>{if(ses.historia.length){ses.S=JSON.parse(ses.historia.pop());ses.sel=null;ses.pista=null;guardar();pintar()}});des.disabled=!ses.historia.length||S.fin!==null||!!S.auto;z.append(fila(des));
  z.append(el('p','nota',`${TXT_SOL[(S.nivel||1)-1]}${S.nivel===3?' (vuelta '+S.vueltas+' de 3)':''}. Jugadas: ${S.jugadas}. Toca una carta y luego su destino. Tócala dos veces para subirla a las bases.`))}
 Object.assign(PINTORES,{ajedrez:pintarAjedrez,damas:pintarDamas,solitario:pintarSolitario});

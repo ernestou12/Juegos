@@ -1,5 +1,5 @@
 // Primero internet (para recibir actualizaciones); sin conexión, usa la copia guardada
-const C='raya-v7',F=['./','index.html','estilo.css','reglas.js','mas.js','mas-ui.js','red.js','app.js','niveles.js','opciones.js','sudoku.js','sudoku-ui.js','ayuda.js','manifest.json','icon-192.png','icon-512.png'];
+const C='raya-v8',F=['./','index.html','estilo.css','reglas.js','mas.js','mas-ui.js','red.js','app.js','niveles.js','opciones.js','sudoku.js','sudoku-ui.js','ayuda.js','manifest.json','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(F)))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n!==C).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return;
